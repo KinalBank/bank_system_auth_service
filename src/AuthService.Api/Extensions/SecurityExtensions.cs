@@ -1,15 +1,15 @@
 using Microsoft.AspNetCore.DataProtection;
- 
+
 namespace AuthService.Api.Extensions;
- 
+
 public static class SecurityExtensions
 {
-    private static readonly string[] DefaultAllowedOrigins = ["http://localhost:3000", "http://localhost:3001", "https://localhost:3002", "http://localhost:5173", "http://localhost:5174"];
+    private static readonly string[] DefaultAllowedOrigins = ["http://localhost:3000", "http://localhost:3001", "https://localhost:3002", "http://localhost:5173", "http://localhost:5174", "https://client-admin-bank-system.vercel.app"];
     private static readonly string[] DefaultAdminOrigins = ["https://admin.localhost"];
     private static readonly string[] AllowedHttpMethods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"];
     private static readonly string[] AdminHttpMethods = ["GET", "POST", "PUT", "DELETE"];
     private static readonly string[] AdminAllowedHeaders = ["Content-Type", "Authorization"];
- 
+
     public static IServiceCollection AddSecurityPolicies(this IServiceCollection services, IConfiguration configuration)
     {
         // Configurar CORS
@@ -19,39 +19,39 @@ public static class SecurityExtensions
             {
                 var allowedOrigins = configuration.GetSection("Security:AllowedOrigins").Get<string[]>()
                     ?? DefaultAllowedOrigins;
- 
+
                 builder.WithOrigins(allowedOrigins)
                        .AllowAnyHeader()
                        .WithMethods(AllowedHttpMethods)
                        .AllowCredentials()
                        .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
             });
- 
+
             // Política restrictiva para endpoints administrativos
             options.AddPolicy("AdminCorsPolicy", builder =>
             {
                 var adminOrigins = configuration.GetSection("Security:AdminAllowedOrigins").Get<string[]>()
                     ?? DefaultAdminOrigins;
- 
+
                 builder.WithOrigins(adminOrigins)
                        .WithHeaders(AdminAllowedHeaders)
                        .WithMethods(AdminHttpMethods)
                        .AllowCredentials();
             });
         });
- 
+
         // Configurar Data Protection
         var keysDirectory = new DirectoryInfo("./keys");
         if (!keysDirectory.Exists)
         {
             keysDirectory.Create();
         }
- 
+
         var dataProtectionBuilder = services.AddDataProtection()
                 .PersistKeysToFileSystem(keysDirectory)
                 .SetApplicationName("AuthDotnetApi")
                 .SetDefaultKeyLifetime(TimeSpan.FromDays(90));
- 
+
         // En producción, configurar encriptación con certificado
         var environment = services.BuildServiceProvider().GetRequiredService<IWebHostEnvironment>();
         if (environment.IsProduction())
@@ -73,7 +73,7 @@ public static class SecurityExtensions
             }
             // En Linux/macOS en desarrollo, las claves no se encriptan (solo para desarrollo)
         }
- 
+
         // Configurar Antiforgery (CSRF Protection)
         services.AddAntiforgery(options =>
         {
@@ -84,10 +84,10 @@ public static class SecurityExtensions
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
             options.Cookie.SameSite = SameSiteMode.Strict;
         });
- 
+
         return services;
     }
- 
+
     public static IServiceCollection AddSecurityOptions(this IServiceCollection services)
     {
         services.Configure<CookiePolicyOptions>(options =>
@@ -97,7 +97,7 @@ public static class SecurityExtensions
             options.HttpOnly = Microsoft.AspNetCore.CookiePolicy.HttpOnlyPolicy.Always;
             options.Secure = CookieSecurePolicy.SameAsRequest;
         });
- 
+
         return services;
     }
 }
