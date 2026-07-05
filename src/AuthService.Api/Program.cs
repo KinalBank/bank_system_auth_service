@@ -228,6 +228,8 @@ using (var scope = app.Services.CreateScope())
         throw; // Re-throw to stop the application
     }
 }
- 
+
+var port = Environment.GetEnvironmentVariable("PORT") ?? "5149";
+app.Urls.Add($"http://0.0.0.0:{port}"); 
  
 app.Run();
