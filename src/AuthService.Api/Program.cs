@@ -10,23 +10,23 @@ using Microsoft.OpenApi.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 using AuthService.Application.Interfaces;
- 
+
 var builder = WebApplication.CreateBuilder(args);
- 
- 
+
+
 // CONFIGURACIÓN
 // FIX: Bypass SSL (Cloudinary, etc.)
 System.Net.ServicePointManager.ServerCertificateValidationCallback += (sender, certificate, chain, sslPolicyErrors) => true;
- 
- 
+
+
 // Configura Serilog como el motor de registro (logging) principal de tu aplicación
 // reemplazando al sistema por defecto de .NET.
 builder.Host.UseSerilog((context, services, loggerConfiguration) =>
     loggerConfiguration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services));
- 
- 
+
+
 // Integra la configuración de FileDataModelBinderProvider.cs
 builder.Services.AddControllers(options =>
 {
@@ -38,20 +38,20 @@ builder.Services.AddControllers(options =>
     // Estandarizar las respuestas en camelCase para coincidir con auth-node
     o.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
 });
- 
- 
+
+
 // CONFIGURACIÓN DE SERVICIOS POR MEDIO DE MÉTODOS DE EXTENSIÓN
 builder.Services.AddApiDocumentation();
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddRateLimitingPolicies();
- 
- 
+
+
 // INTEGRAR SERVICIOS DE SEGURIDAD
 builder.Services.AddSecurityPolicies(builder.Configuration);
 builder.Services.AddSecurityOptions();
- 
- 
+
+
 // .....................................................
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -100,22 +100,23 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 // .....................................................
- 
- 
- 
+
+
+
 var app = builder.Build();
- 
- 
+
+app.UseCors("DefaultCorsPolicy");
+
 // CONFIGURACIÓN DE HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
- 
+
 // Add Serilog request logging
 app.UseSerilogRequestLogging();
- 
+
 // Add Security Headers using NetEscapades package
 app.UseSecurityHeaders(policies => policies
     .AddDefaultSecurityHeaders()
@@ -139,27 +140,27 @@ app.UseSecurityHeaders(policies => policies
     .AddCustomHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
     .AddCustomHeader("Cache-Control", "no-store, no-cache, must-revalidate, private")
 );
- 
+
 // Global exception handling
 app.UseMiddleware<GlobalExceptionMiddleware>();
- 
- 
- 
+
+
+
 // Core middlewares
 //app.UseHttpsRedirection();
-app.UseCors("DefaultCorsPolicy");
+//app.UseCors("DefaultCorsPolicy");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
- 
+
 app.MapControllers();
- 
- 
+
+
 // Health check endpoints - both versions for compatibility
 // Standard health check endpoint
 app.MapHealthChecks("/health");
- 
- 
+
+
 // Custom health endpoint to match Node.js response format
 app.MapGet("/health", () =>
 {
@@ -170,11 +171,11 @@ app.MapGet("/health", () =>
     };
     return Results.Ok(response);
 });
- 
+
 app.MapHealthChecks("/api/v1/health");
- 
- 
- 
+
+
+
 // Startup log: addresses and health endpoint
 var startupLogger = app.Services.GetRequiredService<ILogger<Program>>();
 app.Lifetime.ApplicationStarted.Register(() =>
@@ -184,7 +185,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
         var server = app.Services.GetRequiredService<IServer>();
         var addressesFeature = server.Features.Get<IServerAddressesFeature>();
         var addresses = (IEnumerable<string>?)addressesFeature?.Addresses ?? app.Urls;
- 
+
         if (addresses != null && addresses.Any())
         {
             foreach (var addr in addresses)
@@ -203,23 +204,23 @@ app.Lifetime.ApplicationStarted.Register(() =>
         startupLogger.LogWarning(ex, "Failed to determine the listening addresses for startup log");
     }
 });
- 
- 
+
+
 // Initialize database and seed data
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
- 
+
     try
     {
         logger.LogInformation("Checking database connection...");
- 
+
         await context.Database.MigrateAsync();
- 
+
         logger.LogInformation("Database ready. Running seed data...");
         await DataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<IPasswordHashService>());
- 
+
         logger.LogInformation("Database initialization completed successfully");
     }
     catch (Exception ex)
@@ -230,6 +231,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 var port = Environment.GetEnvironmentVariable("PORT") ?? "5149";
-app.Urls.Add($"http://0.0.0.0:{port}"); 
- 
+app.Urls.Add($"http://0.0.0.0:{port}");
+
 app.Run();

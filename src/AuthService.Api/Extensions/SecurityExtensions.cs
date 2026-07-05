@@ -17,14 +17,15 @@ public static class SecurityExtensions
         {
             options.AddPolicy("DefaultCorsPolicy", builder =>
             {
-                var allowedOrigins = configuration.GetSection("Security:AllowedOrigins").Get<string[]>()
-                    ?? DefaultAllowedOrigins;
-
-                builder.WithOrigins(allowedOrigins)
-                       .AllowAnyHeader()
-                       .WithMethods(AllowedHttpMethods)
-                       .AllowCredentials()
-                       .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
+                builder.WithOrigins(
+                    "http://localhost:5173",
+                    "http://localhost:5174",
+                    "https://client-admin-bank-system.vercel.app"
+                )
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials()
+                .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
             });
 
             // Política restrictiva para endpoints administrativos
