@@ -4,7 +4,7 @@ namespace AuthService.Api.Extensions;
 
 public static class SecurityExtensions
 {
-    private static readonly string[] DefaultAllowedOrigins = ["http://localhost:3000", "http://localhost:3001", "https://localhost:3002", "http://localhost:5173", "http://localhost:5174", "https://client-admin-bank-system.vercel.app"];
+    private static readonly string[] DefaultAllowedOrigins = ["http://localhost:3000", "http://localhost:3001", "https://localhost:3002", "http://localhost:5173", "http://localhost:5174", "https://client-admin-bank-system.vercel.app", "https://client-user-bank-system.vercel.app"];
     private static readonly string[] DefaultAdminOrigins = ["https://admin.localhost"];
     private static readonly string[] AllowedHttpMethods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"];
     private static readonly string[] AdminHttpMethods = ["GET", "POST", "PUT", "DELETE"];
@@ -20,7 +20,9 @@ public static class SecurityExtensions
                 builder.WithOrigins(
                     "http://localhost:5173",
                     "http://localhost:5174",
-                    "https://client-admin-bank-system.vercel.app"
+                    "https://client-admin-bank-system.vercel.app",
+                    "https://client-user-bank-system.vercel.app"
+                    
                 )
                 .AllowAnyHeader()
                 .AllowAnyMethod()
